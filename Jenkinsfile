@@ -3,7 +3,6 @@ pipeline {
 
     environment {
         IMAGE_NAME = "devopstest-app"
-        CONTAINER_NAME = "devopstest-container"
     }
 
     stages {
@@ -22,27 +21,11 @@ pipeline {
             }
         }
 
-        stage('Run Container') {
-            steps {
-                echo '--- Running container ---'
-                sh """
-                    docker rm -f ${CONTAINER_NAME} || true
-                    docker run -d --name ${CONTAINER_NAME} ${IMAGE_NAME}:latest
-                """
-            }
-        }
-
         stage('Test') {
             steps {
                 echo '--- Running tests ---'
-                sh "docker exec ${CONTAINER_NAME} python test.py"
-            }
-        }
-
-        stage('Cleanup') {
-            steps {
-                echo '--- Stopping container ---'
-                sh "docker rm -f ${CONTAINER_NAME} || true"
+                // --rm cleans up the container automatically after it exits
+                sh "docker run --rm --name devopstest-run ${IMAGE_NAME}:latest"
             }
         }
     }
@@ -53,6 +36,10 @@ pipeline {
         }
         failure {
             echo 'Pipeline FAILED. Check logs above.'
+        }
+        always {
+            // Safety cleanup in case container got stuck
+            sh "docker rm -f devopstest-run || true"
         }
     }
 }
